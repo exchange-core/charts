@@ -1,0 +1,36 @@
+series,x,y
+Revelator cursor,1,16
+Revelator cursor,2,10
+Revelator cursor,3,8
+Revelator cursor,4,6
+Revelator cursor,5,6
+Revelator cursor batch16,1,30
+Revelator cursor batch16,2,30
+Revelator cursor batch16,3,30
+Revelator cursor batch16,4,30
+Revelator cursor batch16,5,30
+Revelator header-commit aligned,1,30
+Revelator header-commit aligned,2,20
+Revelator header-commit aligned,3,20
+Revelator header-commit aligned,4,18
+Revelator header-commit aligned,5,14
+Revelator header-commit aligned batch16,1,30
+Revelator header-commit aligned batch16,2,30
+Revelator header-commit aligned batch16,3,30
+Revelator header-commit aligned batch16,4,30
+Revelator header-commit aligned batch16,5,30
+Disruptor,1,12
+Disruptor,2,8
+Disruptor,3,6
+Disruptor,4,6
+Disruptor,5,6
+Disruptor batch16,1,30
+Disruptor batch16,2,30
+Disruptor batch16,3,30
+Disruptor batch16,4,26
+Disruptor batch16,5,30
+raw header-commit,1,30
+raw header-commit,2,30
+raw header-commit,3,24
+raw header-commit,4,18
+raw header-commit,5,20

@@ -1,0 +1,128 @@
+series,x,y
+Revelator cursor,0.5,497000
+Revelator cursor,1,497000
+Revelator cursor,2,495000
+Revelator cursor,3,531000
+Revelator cursor,4,559000
+Revelator cursor,5,595000
+Revelator cursor,6,687000
+Revelator cursor,7,739000
+Revelator cursor,8,927000
+Revelator cursor,9,1439000
+Revelator cursor,10,3183000
+Revelator cursor,11,25690111000
+Revelator cursor batch16,0.5,495000
+Revelator cursor batch16,1,493000
+Revelator cursor batch16,2,495000
+Revelator cursor batch16,3,527000
+Revelator cursor batch16,4,559000
+Revelator cursor batch16,5,603000
+Revelator cursor batch16,6,655000
+Revelator cursor batch16,7,699000
+Revelator cursor batch16,8,743000
+Revelator cursor batch16,9,799000
+Revelator cursor batch16,10,843000
+Revelator cursor batch16,11,883000
+Revelator cursor batch16,12,907000
+Revelator cursor batch16,13,931000
+Revelator cursor batch16,14,947000
+Revelator cursor batch16,15,963000
+Revelator cursor batch16,16,975000
+Revelator cursor batch16,17,991000
+Revelator cursor batch16,18,1007000
+Revelator cursor batch16,19,1031000
+Revelator cursor batch16,20,1055000
+Revelator header-commit aligned,0.5,437000
+Revelator header-commit aligned,1,437000
+Revelator header-commit aligned,2,437000
+Revelator header-commit aligned,3,441000
+Revelator header-commit aligned,4,543000
+Revelator header-commit aligned,5,559000
+Revelator header-commit aligned,6,655000
+Revelator header-commit aligned,7,715000
+Revelator header-commit aligned,8,787000
+Revelator header-commit aligned,9,899000
+Revelator header-commit aligned,10,1079000
+Revelator header-commit aligned,11,1279000
+Revelator header-commit aligned,12,1471000
+Revelator header-commit aligned,13,1687000
+Revelator header-commit aligned,14,1831000
+Revelator header-commit aligned,15,2095000
+Revelator header-commit aligned,16,2639000
+Revelator header-commit aligned,17,4415000
+Revelator header-commit aligned,18,45055000
+Revelator header-commit aligned batch16,0.5,451000
+Revelator header-commit aligned batch16,1,443000
+Revelator header-commit aligned batch16,2,427000
+Revelator header-commit aligned batch16,3,457000
+Revelator header-commit aligned batch16,4,547000
+Revelator header-commit aligned batch16,5,567000
+Revelator header-commit aligned batch16,6,659000
+Revelator header-commit aligned batch16,7,707000
+Revelator header-commit aligned batch16,8,787000
+Revelator header-commit aligned batch16,9,887000
+Revelator header-commit aligned batch16,10,1055000
+Revelator header-commit aligned batch16,11,1223000
+Revelator header-commit aligned batch16,12,1399000
+Revelator header-commit aligned batch16,13,1535000
+Revelator header-commit aligned batch16,14,1631000
+Revelator header-commit aligned batch16,15,1647000
+Revelator header-commit aligned batch16,16,1687000
+Revelator header-commit aligned batch16,17,1719000
+Revelator header-commit aligned batch16,18,1759000
+Revelator header-commit aligned batch16,19,1799000
+Revelator header-commit aligned batch16,20,1823000
+Disruptor,0.5,523000
+Disruptor,1,515000
+Disruptor,2,507000
+Disruptor,3,555000
+Disruptor,4,599000
+Disruptor,5,651000
+Disruptor,6,719000
+Disruptor,7,923000
+Disruptor,8,2447000
+Disruptor,9,18047000
+Disruptor,10,64511000
+Disruptor,11,193535000
+Disruptor batch16,0.5,487000
+Disruptor batch16,1,481000
+Disruptor batch16,2,475000
+Disruptor batch16,3,543000
+Disruptor batch16,4,567000
+Disruptor batch16,5,691000
+Disruptor batch16,6,779000
+Disruptor batch16,7,875000
+Disruptor batch16,8,967000
+Disruptor batch16,9,1015000
+Disruptor batch16,10,1039000
+Disruptor batch16,11,1055000
+Disruptor batch16,12,1063000
+Disruptor batch16,13,1087000
+Disruptor batch16,14,1095000
+Disruptor batch16,15,1111000
+Disruptor batch16,16,1135000
+Disruptor batch16,17,1151000
+Disruptor batch16,18,1175000
+Disruptor batch16,19,1207000
+Disruptor batch16,20,1255000
+raw header-commit,0.5,435000
+raw header-commit,1,435000
+raw header-commit,2,423000
+raw header-commit,3,501000
+raw header-commit,4,459000
+raw header-commit,5,679000
+raw header-commit,6,835000
+raw header-commit,7,907000
+raw header-commit,8,963000
+raw header-commit,9,1047000
+raw header-commit,10,1135000
+raw header-commit,11,1215000
+raw header-commit,12,1271000
+raw header-commit,13,1327000
+raw header-commit,14,1391000
+raw header-commit,15,1455000
+raw header-commit,16,1535000
+raw header-commit,17,1655000
+raw header-commit,18,1767000
+raw header-commit,19,1887000
+raw header-commit,20,1991000
