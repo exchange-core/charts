@@ -41,8 +41,6 @@ Maven coordinates (once published):
 </dependency>
 ```
 
-The current version in `pom.xml` is `0.1.0-SNAPSHOT`; update it to `0.1.0` before release.
-
 ## Java API
 
 ```java
