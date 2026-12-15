@@ -104,7 +104,7 @@ java -cp "target/classes;$hdr" exchange.core2.charts.ChartsCli --lines `
 
 The POM includes project metadata, source and javadoc JARs, GPG signing, and `central-publishing-maven-plugin`. Publishing requires a verified `exchange.core2` namespace, a Central Portal token in `settings.xml` under `server id=central`, and a configured GPG key.
 
-After updating `<version>` to a release version and verifying with `mvn -Prelease verify`, publish via `mvn -Prelease deploy` (`autoPublish=false`: the bundle is validated in Central Portal and published manually there).
+After updating `<version>` to a release version and verifying with `mvn -Prelease verify`, publish via `mvn -Prelease deploy` (`autoPublish=true`: the bundle is automatically published to Maven Central once validated).
 
 ## License
 
