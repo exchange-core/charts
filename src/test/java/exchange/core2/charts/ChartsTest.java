@@ -267,4 +267,96 @@ public class ChartsTest {
             }
         }
     }
+
+    /** Latency grows evenly with the number of nines: p50 1.32 us, p99 6.3 us, p99.9 15.8 us, max 100 us. */
+    private static Histogram tail(int scale) {
+        Histogram h = new Histogram(3);
+        int samples = 100_000;
+        for (int i = 0; i < samples; i++) {
+            h.recordValue(Math.round(scale * 1_000 * Math.pow(10, -Math.log10(1 - i / (double) samples) / 2.5)));
+        }
+        return h;
+    }
+
+    @Test
+    public void gradientBarsMarkExactPercentilesAndRunOutOfTheTop() throws Exception {
+        Histogram normal = tail(1);
+        Path png = Files.createTempFile("gradient", ".png");
+        try {
+            double topNs = 200_000;
+            // the loads are given out of order on purpose
+            LatencyCharts.writeGradientPng(List.of(
+                    new LatencyCharts.LoadPoint(2, tail(50), LatencyUnit.NANOSECONDS),
+                    new LatencyCharts.LoadPoint(1, normal, LatencyUnit.NANOSECONDS)),
+                    png, "Gradient", "LATENCY VS LOAD", "Load", topNs * 1_000);
+            BufferedImage image = ImageIO.read(png.toFile());
+            assertEquals(1800, image.getWidth());
+            assertEquals(1200, image.getHeight());
+            // plot: x 126..1736, y 172..950; the axis starts at p1 / 1.25, loads 1 and 2 are at 1/3 and 2/3
+            int x = 126 + 1610 / 3;
+            int saturatedX = 126 + 2 * 1610 / 3;
+            double lowNs = normal.getValueAtPercentile(1) / 1.25;
+            int[][] expected = { { 50, 46, 204, 113 }, { 99, 255, 221, 51 } };
+            for (int[] e : expected) {
+                double value = normal.getValueAtPercentile(e[0]);
+                int y = (int) Math.round(950 - Math.log(value / lowNs) / Math.log(topNs / lowNs) * 778);
+                boolean marked = false;
+                for (int row = y - 2; row <= y + 1; row++) marked |= near(image.getRGB(x, row), 13, 21, 32, 25);
+                assertTrue("mark at p" + e[0], marked);
+                assertTrue("color at p" + e[0], near(image.getRGB(x, y + 4), e[1], e[2], e[3], 40));
+            }
+            assertTrue("free space above the bar", near(image.getRGB(x, 180), 13, 21, 32, 40));
+            assertTrue("a saturated bar reaches the top", !near(image.getRGB(saturatedX, 175), 13, 21, 32, 60));
+            assertTrue("and is clipped there", near(image.getRGB(saturatedX, 168), 9, 14, 22, 10));
+        } finally {
+            Files.deleteIfExists(png);
+        }
+    }
+
+    private static boolean near(int rgb, int red, int green, int blue, int tolerance) {
+        return Math.abs((rgb >> 16 & 255) - red) <= tolerance && Math.abs((rgb >> 8 & 255) - green) <= tolerance
+                && Math.abs((rgb & 255) - blue) <= tolerance;
+    }
+
+    @Test
+    public void gradientHandlesDegenerateInput() throws Exception {
+        Histogram one = new Histogram(3);
+        one.recordValue(500);
+        Histogram same = new Histogram(3);
+        same.recordValueWithCount(500, 1_000);
+        Path png = Files.createTempFile("gradient", ".png");
+        try {
+            for (Histogram h : List.of(one, same)) {
+                LatencyCharts.writeGradientPng(List.of(new LatencyCharts.LoadPoint(1, h, LatencyUnit.NANOSECONDS)),
+                        png, "One value", "LATENCY VS LOAD", "Load", 0);
+                assertEquals(1800, ImageIO.read(png.toFile()).getWidth());
+            }
+            LatencyCharts.LoadPoint point = new LatencyCharts.LoadPoint(1, same, LatencyUnit.NANOSECONDS);
+            assertThrows(IllegalArgumentException.class,
+                    () -> LatencyCharts.writeGradientPng(List.of(), png, "", "", "", 0));
+            assertThrows(IllegalArgumentException.class,
+                    () -> LatencyCharts.writeGradientPng(List.of(point, point), png, "", "", "", 0));
+            assertThrows(IllegalArgumentException.class,
+                    () -> LatencyCharts.writeGradientPng(List.of(point), png, "", "", "", 1));
+        } finally {
+            Files.deleteIfExists(png);
+        }
+    }
+
+    @Test
+    public void cliDrawsGradientFromCountedCsvFiles() throws Exception {
+        Path directory = Files.createTempDirectory("rates");
+        Path png = directory.resolve("out.png");
+        try {
+            Files.writeString(directory.resolve("500000.csv"), "latency_ns,count\n900,50\n1500,49\n20000,1\n");
+            Files.writeString(directory.resolve("1000000.csv"), "latency_ns,count\n1000,50\n2500,49\n30000,1\n");
+            ChartsCli.main(new String[] { "--gradient", directory.toString(), png.toString(), "CLI", "LOAD", "100" });
+            assertEquals(1800, ImageIO.read(png.toFile()).getWidth());
+        } finally {
+            for (String file : List.of("500000.csv", "1000000.csv", "out.png")) {
+                Files.deleteIfExists(directory.resolve(file));
+            }
+            Files.delete(directory);
+        }
+    }
 }

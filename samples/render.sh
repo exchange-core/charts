@@ -47,6 +47,9 @@ cli --lines samples/lines/data/load-DIAMOND-p99.csv samples/charts/lines-load-la
 cli --lines samples/lines/data/readers-capacity.csv samples/charts/lines-readers-capacity.png \
   "MULTICAST: sustained load with p99 under 10 us" "CAPACITY VS READERS" "Consumers reading every message" "M msg/s" linear
 
+cli --gradient samples/gradient/data samples/charts/gradient-exchange-load.png \
+  "exchange-core balanced profile (1 RE / 3 ME) | Xeon Gold 6244" "LATENCY VS LOAD, ONE JVM" 400
+
 rm -f samples/charts/network-switches-density-percentiles.png \
       samples/charts/collections-art-keys-density-percentiles.png \
       samples/charts/collections-art-keys-ridgeline-percentiles.png \
