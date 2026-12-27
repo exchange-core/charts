@@ -26,11 +26,13 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
@@ -227,6 +229,175 @@ public final class LatencyCharts {
             g.dispose();
         }
         savePng(image, output, SUPERSAMPLING);
+    }
+
+    /** One bar of {@link #writeGradientPng}: the latency distribution at one offered load. */
+    public record LoadPoint(double load, Histogram histogram, LatencyUnit unit) { }
+
+    // Percentile colors, placed by the number of nines -log10(1 - p); the last color is the maximum.
+    private static final double[] GRADIENT_NINES = { 0, Math.log10(2), 1, 2, 3, 4, 5 };
+    private static final Color[] GRADIENT_COLORS = { new Color(14, 56, 48), new Color(46, 204, 113),
+            new Color(160, 218, 70), new Color(255, 221, 51), new Color(236, 56, 48), new Color(196, 48, 160),
+            new Color(88, 54, 176), new Color(26, 38, 104) };
+    // Marked percentiles in nines, the most important first: a mark too close to an earlier one is left out.
+    private static final double[] GRADIENT_MARKS = { Math.log10(2), 2, 3, 4, 1, 5, 6, 7, 8 };
+    private static final int MARK_GAP = 5;
+    // Bars start at p1: a few fastest samples would stretch the green part on the logarithmic axis.
+    private static final double GRADIENT_START = 1;
+
+    /**
+     * Writes one bar per offered load, from p1 to the slowest sample on a logarithmic time axis. The color at
+     * every height is the percentile of that latency: green p50, yellow p99, red p99.9, violet p99.999, dark blue max;
+     * thin dark marks show the exact p50, p90, p99, p99.9 and so on.
+     *
+     * @param topPs top of the time axis, picoseconds: bars of saturated loads run out of the plot there;
+     *              0 fits the axis to the slowest sample
+     */
+    public static void writeGradientPng(List<LoadPoint> points, Path output, String title, String kind,
+                                        String xLabel, double topPs) throws IOException {
+        points = points.stream().sorted(Comparator.comparingDouble(LoadPoint::load)).toList();
+        if (points.isEmpty()) throw new IllegalArgumentException("At least one load is required");
+        double yMin = Double.MAX_VALUE, yMax = 0, xStep = Double.MAX_VALUE;
+        long samples = 0;
+        List<InterpolatedPercentiles> curves = new ArrayList<>();
+        for (int i = 0; i < points.size(); i++) {
+            LoadPoint p = points.get(i);
+            validateHistogram(p.histogram());
+            InterpolatedPercentiles curve = new InterpolatedPercentiles(p.histogram(), p.unit());
+            curves.add(curve);
+            yMin = Math.min(yMin, curve.valueAt(GRADIENT_START));
+            yMax = Math.max(yMax, curve.valueAt(100));
+            samples = Math.max(samples, p.histogram().getTotalCount());
+            if (i > 0) xStep = Math.min(xStep, p.load() - points.get(i - 1).load());
+        }
+        double first = points.get(0).load();
+        double last = points.get(points.size() - 1).load();
+        if (points.size() == 1) xStep = Math.max(Math.abs(first), 1);
+        if (xStep <= 0) throw new IllegalArgumentException("Loads must be distinct");
+        LatencyCharts renderer = new LatencyCharts(HEIGHT - 130);
+        BufferedImage image = new BufferedImage(WIDTH * SUPERSAMPLING, HEIGHT * SUPERSAMPLING, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        try {
+            g.scale(SUPERSAMPLING, SUPERSAMPLING);
+            renderer.prepareGraphics(g, TextRendering.SMOOTH, HEIGHT);
+            renderer.drawHeading(g, kind, title, String.format(Locale.ROOT, "%d loads     up to %,d samples each",
+                    points.size(), samples));
+            double x0 = first - xStep, x1 = last + xStep;
+            double low = yMin / 1.25, high = topPs > 0 ? topPs : yMax * 1.25;
+            if (high <= low) throw new IllegalArgumentException("The top of the time axis is below the bars");
+            renderer.drawLinearGridX(g, x0, x1);
+            renderer.drawTimeGridY(g, low, high);
+            renderer.axisLabels(g, xLabel, "Latency (log scale)");
+            double width = Math.min(xStep / (x1 - x0) * renderer.plotWidth() * 0.76, 60);
+            g.setClip(renderer.plotLeft, TOP, renderer.plotWidth(), renderer.plotHeight());
+            for (int i = 0; i < points.size(); i++) {
+                double center = renderer.plotLeft + (points.get(i).load() - x0) / (x1 - x0) * renderer.plotWidth();
+                renderer.drawGradientBar(g, curves.get(i), points.get(i).histogram().getTotalCount(),
+                        center - width / 2, width, low, high);
+            }
+            g.setClip(null);
+            renderer.drawGradientLegend(g, maxNines(samples));
+        } finally {
+            g.dispose();
+        }
+        savePng(image, output, SUPERSAMPLING);
+    }
+
+    private void drawGradientBar(Graphics2D g, InterpolatedPercentiles curve, long samples, double x, double width,
+                                 double low, double high) {
+        double maxNines = maxNines(samples);
+        int steps = 2_000;
+        double bottom = timeYPosition(curve.valueAt(GRADIENT_START), low, high);
+        double top = Math.min(timeYPosition(curve.valueAt(100), low, high), bottom - 2);
+        double rowHeight = 1.0 / SUPERSAMPLING;
+        // whole pixels only: antialiased edges between the rows would let the background through and dim the colors
+        double left = snap(x);
+        double barWidth = snap(x + width) - left;
+        int step = 0;
+        double y0 = bottom, y1 = bottom;
+        // from the bottom up: the percentile whose latency lies at the middle of every pixel row
+        for (double y = snap(bottom); y > top; y -= rowHeight) {
+            double middle = y - rowHeight / 2;
+            while (step < steps && y1 > middle) {
+                step++;
+                y0 = y1;
+                y1 = step == steps ? top
+                        : timeYPosition(curve.valueAt(100 * (1 - Math.pow(10, -maxNines * step / steps))), low, high);
+            }
+            double part = y0 > y1 ? clamp((y0 - middle) / (y0 - y1)) : 1;
+            g.setColor(gradientColor(maxNines * (step - 1 + part) / steps, maxNines));
+            g.fill(new Rectangle2D.Double(left, y - rowHeight, barWidth, rowHeight));
+        }
+        g.setColor(PLOT);
+        List<Long> marks = new ArrayList<>();
+        for (double nines : GRADIENT_MARKS) {
+            if (nines > maxNines) continue;
+            long y = Math.round(timeYPosition(curve.valueAt(100 * (1 - Math.pow(10, -nines))), low, high));
+            if (y - top < MARK_GAP || bottom - y < MARK_GAP
+                    || marks.stream().anyMatch(m -> Math.abs(m - y) < MARK_GAP)) continue;
+            marks.add(y);
+            g.fill(new Rectangle2D.Double(left, y - 1, barWidth, 2));
+        }
+    }
+
+    private static double maxNines(long samples) {
+        return Math.max(1, Math.log10(samples));
+    }
+
+    private static double snap(double coordinate) {
+        return Math.round(coordinate * SUPERSAMPLING) / (double) SUPERSAMPLING;
+    }
+
+    private static double clamp(double value) {
+        return Math.max(0, Math.min(1, value));
+    }
+
+    private static Color gradientColor(double nines, double maxNines) {
+        for (int i = GRADIENT_NINES.length - 1; i >= 0; i--) {
+            if (nines < GRADIENT_NINES[i]) continue;
+            boolean tail = i == GRADIENT_NINES.length - 1;
+            double end = tail ? Math.max(maxNines, GRADIENT_NINES[i] + 0.01) : GRADIENT_NINES[i + 1];
+            double t = clamp((nines - GRADIENT_NINES[i]) / (end - GRADIENT_NINES[i]));
+            Color a = GRADIENT_COLORS[i];
+            Color b = GRADIENT_COLORS[i + 1];
+            return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                    (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                    (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
+        }
+        return GRADIENT_COLORS[0];
+    }
+
+    private void drawGradientLegend(Graphics2D g, double maxNines) {
+        int y = chartHeight + 44;
+        int height = 26;
+        int pixels = plotWidth() * SUPERSAMPLING;
+        gridLine(g, plotLeft, chartHeight + 3, WIDTH - RIGHT, chartHeight + 3, GRID);
+        g.setFont(ChartFonts.at(16));
+        g.setColor(MUTED);
+        g.drawString("PERCENTILE", plotLeft, chartHeight + 31);
+        for (int i = 0; i < pixels; i++) {
+            g.setColor(gradientColor(maxNines * i / pixels, maxNines));
+            g.fill(new Rectangle2D.Double(plotLeft + i / (double) SUPERSAMPLING, y, 1.0 / SUPERSAMPLING, height));
+        }
+        g.setColor(PLOT);
+        for (double nines : GRADIENT_MARKS) {
+            if (nines > maxNines - 0.4) continue;
+            g.fill(new Rectangle2D.Double(plotLeft + Math.round(nines / maxNines * plotWidth()) - 1, y, 2, height));
+        }
+        legendTick(g, 0, "1%", y + height);
+        legendTick(g, Math.log10(2) / maxNines, "50%", y + height);
+        for (int nines = 1; nines <= maxNines - 0.4; nines++) {
+            legendTick(g, nines / maxNines, percentileLabel(Math.pow(10, nines)), y + height);
+        }
+        legendTick(g, 1, "max", y + height);
+    }
+
+    private void legendTick(Graphics2D g, double fraction, String text, int y) {
+        int x = plotLeft + (int) Math.round(fraction * plotWidth());
+        gridLine(g, x, y, x, y + 6, MUTED);
+        g.setFont(ChartFonts.at(18));
+        g.setColor(TEXT);
+        g.drawString(text, x - g.getFontMetrics().stringWidth(text) / 2, y + 27);
     }
 
     private void drawLinearGridX(Graphics2D g, double min, double max) {
